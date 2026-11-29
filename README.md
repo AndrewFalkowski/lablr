@@ -32,7 +32,7 @@ place_labels(
     points,
     labels,
     distance=8.0,  # preferred gap from label to its point (pt)
-    padding=4.0,   # minimum clearance from other labels, points, lines & border (pt)
+    padding=4.0,  # minimum clearance from other labels, points, lines & border (pt)
     text_kwargs={"fontsize": 9},
     bbox_kwargs={"boxstyle": "round,pad=0.2", "facecolor": "white"},
 )

@@ -281,3 +281,49 @@ def test_anisotropic_log_scale_and_edge_cases():
     )
     assert s_boxed[0, 0] > s_plain[0, 0] + 3.0
     plt.close(fig)
+
+
+def test_hollow_markers_invisible_artists_and_no_leader_lines():
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=120)
+    pts = np.array([[0.3, 0.5], [0.7, 0.5]])
+    ax.scatter(pts[:, 0], pts[:, 1], s=80, facecolors="none", edgecolors="tab:red", linewidths=1.5)
+    # Invisible scatter directly next to pts[0] should be ignored
+    ax.scatter([0.32], [0.5], s=200, color="tab:purple", visible=False)
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(0.0, 1.0)
+    fig.tight_layout()
+
+    res = place_labels(
+        ax,
+        pts,
+        ["Hollow A", "Hollow B"],
+        bbox_kwargs={"boxstyle": "round,pad=0.2", "facecolor": "white"},
+        leader_lines=False,
+    )
+    assert res.metrics.n_label_overlaps == 0
+    assert res.metrics.n_point_overlaps == 0
+    expected_rgb = matplotlib.colors.to_rgb("tab:red")
+    for ann in res.annotations:
+        assert ann.arrowprops is None
+        patch = ann.get_bbox_patch()
+        assert patch is not None
+        assert np.allclose(patch.get_edgecolor()[:3], expected_rgb, atol=1e-2)
+    plt.close(fig)
+
+
+def test_input_validation():
+    c = np.array([[0.0, 0.0], [10.0, 0.0]])
+    h = np.array([[2.0, 2.0], [2.0, 2.0]])
+    with pytest.raises(ValueError, match="centers_b and half_b"):
+        box_box_sdf(c, h, centers_b=c)
+    with pytest.raises(ValueError, match="starts_b and ends_b"):
+        segment_segment_sdf(c, h, starts_b=c)
+    with pytest.raises(ValueError, match="weight"):
+        Potential(target=5.0, tolerance=2.0, weight=-1.0)
+    with pytest.raises(ValueError, match="overlap_stiffness"):
+        Potential(target=5.0, tolerance=2.0, overlap_stiffness=-1.0)
+
+    fig, ax = plt.subplots()
+    with pytest.raises(ValueError, match="Number of labels"):
+        place_labels(ax, np.zeros((2, 2)), ["only one"])
+    plt.close(fig)

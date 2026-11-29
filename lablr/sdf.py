@@ -101,11 +101,13 @@ def box_box_sdf(
     smooth_eps: float = 0.0,
 ) -> tuple[FloatArray, FloatArray]:
     """Pairwise exact SDF and gradient w.r.t. ``centers_a`` (self if ``b`` is None)."""
+    if (centers_b is None) != (half_b is None):
+        raise ValueError("centers_b and half_b must either both be provided or both be None")
     ca = np.asarray(centers_a, dtype=np.float64)
     ha = np.asarray(half_a, dtype=np.float64)
     self_mode = centers_b is None
     cb = ca if self_mode else np.asarray(centers_b, dtype=np.float64)
-    hb = ha if half_b is None else np.asarray(half_b, dtype=np.float64)
+    hb = ha if self_mode else np.asarray(half_b, dtype=np.float64)
     n, m = ca.shape[0], cb.shape[0]
     if n == 0 or m == 0:
         return np.empty((n, m)), np.empty((n, m, 2))
@@ -448,11 +450,13 @@ def segment_segment_sdf(
     translation distance to uncross) when strictly intersecting, with gradients w.r.t.
     ``ends_a`` and ``ends_b``.
     """
+    if (starts_b is None) != (ends_b is None):
+        raise ValueError("starts_b and ends_b must either both be provided or both be None")
     sa = np.asarray(starts_a, dtype=np.float64)
     ea = np.asarray(ends_a, dtype=np.float64)
     self_mode = starts_b is None
     sb = sa if self_mode else np.asarray(starts_b, dtype=np.float64)
-    eb = ea if ends_b is None else np.asarray(ends_b, dtype=np.float64)
+    eb = ea if self_mode else np.asarray(ends_b, dtype=np.float64)
     n, m = sa.shape[0], sb.shape[0]
     if n == 0 or m == 0:
         return np.empty((n, m)), np.empty((n, m, 2)), np.empty((n, m, 2))

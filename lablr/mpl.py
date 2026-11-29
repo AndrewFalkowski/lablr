@@ -105,6 +105,8 @@ def _detect_plotted_points(
     col_list: list[FloatArray] = []
 
     for coll in ax.collections:
+        if not coll.get_visible():
+            continue
         if isinstance(coll, matplotlib.collections.PathCollection):
             offsets = np.asarray(coll.get_offsets(), dtype=np.float64)
             if offsets.ndim != 2 or offsets.shape[0] == 0:
@@ -117,21 +119,23 @@ def _detect_plotted_points(
             lw_arr = np.resize(lws, m) if lws.size > 0 else 0.0
             radii = 0.5 * np.sqrt(np.maximum(s_arr, 0.0)) + 0.5 * lw_arr
 
-            fc = coll.get_facecolor()
-            if len(fc) == 0:
-                fc = coll.get_edgecolor()
+            fc = np.asarray(coll.get_facecolor(), dtype=np.float64)
+            if len(fc) == 0 or np.all(fc[:, 3] == 0.0):
+                fc = np.asarray(coll.get_edgecolor(), dtype=np.float64)
             if len(fc) == 0:
                 rgba = np.tile([0.2, 0.2, 0.2, 1.0], (m, 1))
             elif len(fc) == 1:
                 rgba = np.tile(fc[0], (m, 1))
             else:
-                rgba = np.asarray(fc[:m], dtype=np.float64)
+                rgba = fc[:m]
 
             pts_list.append(pts_pt)
             rad_list.append(radii)
             col_list.append(rgba)
 
     for line in ax.lines:
+        if not line.get_visible():
+            continue
         if line.get_marker() not in (None, "", "None", " "):
             xy = np.column_stack([line.get_xdata(), line.get_ydata()]).astype(np.float64)
             if xy.shape[0] == 0:
@@ -235,6 +239,50 @@ def place_labels(
     All distances are in **typography points** (1 pt = 1/72 in), so layouts are
     invariant to axis scaling, aspect ratio, and export DPI. Call after plotting
     data and finalizing axis limits / ``tight_layout``.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Target axes with plotted data.
+    points : ArrayLike
+        Point coordinates in data space, shape ``(N, 2)`` or tuple ``(x, y)``.
+    labels : Sequence[str]
+        Label text for each point.
+    distance : float, default 8.0
+        Preferred edge-to-marker gap between each label and its own point (pt).
+    padding : float, default 4.0
+        Minimum clearance from other labels, points, leader lines, and walls (pt).
+    tolerance : float | None, default None
+        Anchor potential well width (pt); defaults to ``max(distance, 4.0)``.
+    angles : Sequence[float] | None, default DEFAULT_ANGLES_DEG
+        Preferred compass directions in degrees, or ``None`` to disable.
+    angle_weight : float, default 0.12
+        Strength of the distance-faded compass direction preference.
+    keep_in_frame : bool, default True
+        Keep all labels inside the axes bounds.
+    point_radius : float | ArrayLike | None, default None
+        Explicit marker radius (pt); auto-detected from plotted artists when ``None``.
+    avoid_other_points : bool, default True
+        Detect and repel from unlabeled scatter/line markers on ``ax``.
+    text_kwargs : dict | None, default None
+        Extra keyword arguments forwarded to ``ax.annotate``.
+    bbox_kwargs : dict | None, default None
+        Bounding-box style dictionary forwarded to ``ax.annotate(..., bbox=...)``.
+    leader_lines : bool, default True
+        Draw flush, color-matched leader lines from each label to its marker rim.
+    arrowprops : dict | None, default None
+        Overrides merged into the leader-line ``arrowprops`` dict.
+    anchor_potential, repulsion_potential : Potential | None, default None
+        Optional custom potentials overriding ``distance`` / ``padding``.
+    max_iter : int, default 200
+        Maximum FIRE 2.0 iterations for the main polish pass.
+    record_history : bool, default False
+        Record intermediate label positions in ``PlacementResult.positions_history_pt``.
+
+    Returns
+    -------
+    PlacementResult
+        Created annotations, final coordinates, and layout quality metrics.
     """
     pts_data = _normalize_points(points)
     labels_list = list(labels)

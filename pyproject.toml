@@ -4,10 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lablr"
-version = "0.2.0"
-description = "Automatic point-label placement for Matplotlib using 2D signed distance fields and FIRE 2.0."
+version = "1.0.0"
+description = "Automatic, non-overlapping point-label placement for Matplotlib using exact 2D signed distance fields."
 readme = "README.md"
 requires-python = ">=3.10"
+keywords = [
+    "matplotlib",
+    "label-placement",
+    "annotations",
+    "scatter-plot",
+    "data-visualization",
+    "plotting",
+    "signed-distance-field",
+    "optimization",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed",
+]
 dependencies = [
     "numpy>=1.22",
     "matplotlib>=3.6",
@@ -20,8 +42,14 @@ dev = [
     "ty>=0.0.1",
 ]
 
+[project.urls]
+Repository = "https://github.com/AndrewFalkowski/lablr"
+
 [tool.setuptools.packages.find]
 include = ["lablr*"]
+
+[tool.setuptools.package-data]
+lablr = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

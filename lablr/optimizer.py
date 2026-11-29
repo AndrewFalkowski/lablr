@@ -448,8 +448,7 @@ class _Scene:
             d_pts[:, label_idx] = np.inf
             scores += np.sum(self.repel_pot.evaluate(d_pts)[0], axis=1)
 
-        has_other = other_centers is not None and other_half is not None and len(other_centers) > 0
-        if has_other and other_centers is not None and other_half is not None:
+        if other_centers is not None and other_half is not None and len(other_centers) > 0:
             d_lbl, _ = box_box_sdf(cands, h_rep, other_centers, other_half, cutoff=cutoff)
             scores += np.sum(self.repel_pot.evaluate(d_lbl)[0], axis=1)
 
@@ -463,10 +462,10 @@ class _Scene:
                 d_lp[:, label_idx] = np.inf
                 scores += np.sum(self.repel_pot.evaluate(d_lp)[0], axis=1)
             if (
-                has_other
-                and other_centers is not None
+                other_centers is not None
                 and other_half is not None
                 and other_anchors is not None
+                and len(other_centers) > 0
             ):
                 other_attach = _nearest_box_attach_points(other_anchors, other_centers, other_half)
                 d_bl, _, _ = box_segment_sdf(

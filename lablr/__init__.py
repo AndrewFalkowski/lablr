@@ -18,12 +18,15 @@ from .sdf import (
     segment_segment_sdf,
 )
 
+__version__ = "1.0.0"
+
 __all__ = [
     "DEFAULT_ANGLES_DEG",
     "LayoutMetrics",
     "LayoutResult",
     "PlacementResult",
     "Potential",
+    "__version__",
     "box_box_sdf",
     "box_circle_sdf",
     "box_frame_sdf",
