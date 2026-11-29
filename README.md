@@ -1,23 +1,18 @@
 # lablr
 
-Automatic point-label placement for Matplotlib using **exact 2D signed distance fields (SDFs)**, **pairwise target-distance potentials**, and **AABB-accelerated FIRE 2.0** in physical typography points.
+Automatic, non-overlapping point-label placement for Matplotlib. Only depends on `numpy` and `matplotlib`.
 
-## How it works
+![Dense scatter plot with 84 optimized labels](docs/dense_example.png)
 
-- **Two intuitive spacing controls (in points)**:
-  - `distance` (default `8.0` pt): preferred edge-to-marker gap between a label and its own point (well width controlled by `tolerance`).
-  - `padding` (default `4.0` pt): minimum clearance from everything else — other labels, other points, leader lines, and the plot border.
-- **Exact 2D SDFs (`lablr.sdf`)**: Computes exact surface-to-surface separation ($d > 0$), penetration depth ($d < 0$), and analytic gradients for boxes, circular markers, leader-line segments, crossed leader lines (`segment_segment_sdf`), fixed obstacles, and plot walls, accelerated by exact AABB cutoff pruning.
-- **Racetrack initialization & capsule-smooth FIRE 2.0 (`lablr.optimizer`)**:
-  - Samples initial candidates along exact SDF level-set racetracks and primary compass directions, measuring gaps from the **nearest box edge or corner** so short and long labels sit at identical visual gaps.
-  - Gently prefers clean 8-direction compass angles at snug distances and fades smoothly when labels reach out of crowded clusters.
-  - Relaxes coupled labels via line-search-free **FIRE 2.0** (Fast Inertial Relaxation Engine), using a brief capsule-rounded warm-up pass so labels slide smoothly past corners before exact rectangular polishing and size-aware 2-opt uncrossing.
-- **Accurate Matplotlib sizing & styling (`lablr.mpl`)**:
-  - Optimizes in isotropic **typography points** (`1 pt = 1/72 in`), invariant to aspect ratio, log/skewed axes, and export DPI.
-  - Measures true `FancyBboxPatch` extents (including padding and border stroke), auto-detects marker radii and unlabeled background points, and draws flush leashes terminating at the marker rim, attached to the nearest box edge/corner and color-matched to each point.
-- **Minimal dependencies**: Only `numpy` and `matplotlib`.
+## Install
 
-## Quick start
+```bash
+pip install git+https://github.com/AndrewFalkowski/lablr.git
+```
+
+## Usage
+
+Plot your data, finalize the axes layout, and call `place_labels`:
 
 ```python
 import matplotlib.pyplot as plt
@@ -29,23 +24,37 @@ points = rng.random((40, 2))
 labels = [f"Label {i}" for i in range(len(points))]
 
 fig, ax = plt.subplots(figsize=(8, 6), dpi=150)
-ax.scatter(points[:, 0], points[:, 1], s=50, color="tab:blue", zorder=3)
-ax.set_xlim(-0.08, 1.08)
-ax.set_ylim(-0.08, 1.08)
-fig.tight_layout()  # finalize axes layout before placing labels
+ax.scatter(points[:, 0], points[:, 1], s=50, zorder=3)
+fig.tight_layout()  # finalize layout before placing labels
 
-result = place_labels(
+place_labels(
     ax,
     points,
     labels,
-    distance=8.0,  # preferred label-to-point gap (pt)
-    padding=4.0,  # clearance from other labels, points, lines & border (pt)
+    distance=8.0,  # preferred gap from label to its point (pt)
+    padding=4.0,   # minimum clearance from other labels, points, lines & border (pt)
     text_kwargs={"fontsize": 9},
     bbox_kwargs={"boxstyle": "round,pad=0.2", "facecolor": "white"},
 )
-print(result.metrics)
 plt.show()
 ```
+
+### Common options
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `distance` | `8.0` | Preferred edge-to-marker gap between a label and its own point (in pt). |
+| `padding` | `4.0` | Minimum clearance from other labels, points, leader lines, and the plot border (in pt). |
+| `keep_in_frame` | `True` | Keep all labels inside the axes bounds. |
+| `avoid_other_points` | `True` | Automatically detect and avoid unlabeled markers on the axes. |
+| `leader_lines` | `True` | Draw flush leader lines color-matched to each point (customize via `arrowprops`). |
+| `text_kwargs` / `bbox_kwargs` | `None` | Standard Matplotlib styling dicts passed to `ax.annotate`. |
+
+`place_labels` returns a `PlacementResult` with the created annotations, final positions, and overlap/crossing counts (`result.metrics`).
+
+## How it works
+
+`lablr` measures rendered text boxes and markers in physical typography points (`1 pt = 1/72 in`), making layouts invariant to axis scaling, aspect ratio, and DPI. It computes exact 2D signed distance fields (SDFs) between boxes, markers, leader lines, and plot bounds, then relaxes label positions with AABB-accelerated FIRE 2.0 and uncrosses leader lines.
 
 ## Development
 
